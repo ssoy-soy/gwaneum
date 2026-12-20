@@ -78,6 +78,7 @@ select{font:inherit;color:var(--paper);background:var(--wood);border:1px solid v
 #canm .cshadow{position:absolute;width:140px;height:18px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.65),transparent 70%);z-index:1}
 #canm .cglow{opacity:var(--f,.9)}
 .bell{margin-top:12px;gap:6px;flex-wrap:nowrap}.bell .bl-t{color:var(--gold);margin-right:2px}.tmrow.bell button{min-width:140px;flex:none}.bell .bl-t{white-space:nowrap}
+html{scroll-behavior:smooth}.jump{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:0 0 14px}.jump a{color:var(--gold);text-decoration:none;border:1px solid rgba(217,178,95,.45);padding:7px 9px;font-size:14px;white-space:nowrap;background:rgba(0,0,0,.25)}.jump a:active{background:var(--gold);color:var(--ink)}section{scroll-margin-top:12px}
 .tm{text-align:center}
 .tmrow{justify-content:center}
 .tmrow button{min-width:72px}
@@ -95,6 +96,7 @@ select{font:inherit;color:var(--paper);background:var(--wood);border:1px solid v
 </div>
 
 <main>
+  <nav class="jump" aria-label="바로가기"><a href="#h-chant">독송</a><a href="#h-off">공양</a><a href="#h-bow">108배</a><a href="#h-incm">향연 명상</a><a href="#h-canm">촛불 명상</a></nav>
   <section aria-labelledby="h-chant">
     <h2 id="h-chant">금강경 · 관음정근</h2>
     <p class="sub">독송을 들으며 함께 따라 외워 보세요.</p>
@@ -286,23 +288,23 @@ function vis(el,cb){let on=false;if("IntersectionObserver"in window){new Interse
     return lp(w,lp(v,lp(u,gr(perm[AA],x,y,z),gr(perm[BA],x-1,y,z)),lp(u,gr(perm[AB],x,y-1,z),gr(perm[BB],x-1,y-1,z))),lp(v,lp(u,gr(perm[AA+1],x,y,z-1),gr(perm[BA+1],x-1,y,z-1)),lp(u,gr(perm[AB+1],x,y-1,z-1),gr(perm[BB+1],x-1,y-1,z-1))))}
   function loop(now){
     const dt=Math.min(3,last?(now-last)/16.67:1);last=now;gt+=dt;
-    const W=cv2.width,H=cv2.height,x0=W*.5,y0=H*.85-26,top=H*.26,L=1500;
+    const W=cv2.width,H=cv2.height,x0=W*.5,y0=H*.85-26,top=H*.6,L=2700;
     g.clearRect(0,0,W,H);
-    acc+=dt*1.3;while(acc>=1){acc--;P.push({x:x0+(Math.random()-.5)*.8,y:y0,a:0,v:Math.random()})}
+    acc+=dt*1.1;while(acc>=1){acc--;P.push({x:x0+(Math.random()-.5)*.8,y:y0,a:0,v:Math.random(),o:Math.floor(Math.random()*3)*2.3})}
     g.globalCompositeOperation="lighter";
-    const tt=gt*.0009,sway=Math.sin(gt*.0016)*.5+Math.sin(gt*.0037+1)*.3;
+    const tt=gt*.0008,wind=.05*(Math.sin(gt*.00055)+.7*Math.sin(gt*.0013+2)+.4*Math.sin(gt*.0029+4));
     for(let i=P.length-1;i>=0;i--){const p=P[i];p.a+=dt;
       if(p.a>L){P.splice(i,1);continue}
       const h=Math.min(1.2,(y0-p.y)/top),s=Math.pow(Math.max(0,h),1.4);
-      const fx=p.x/60,fy=p.y/60,e=.6,
+      const fx=p.x/36+p.o*.3*Math.min(1,h*1.6),fy=p.y/36,e=.6,
         d1=(nz(fx,fy+e,tt)-nz(fx,fy-e,tt))/(2*e),d2=(nz(fx+e,fy,tt)-nz(fx-e,fy,tt))/(2*e),
-        str=.012+.2*s;
-      p.x+=(d1*str+sway*.012*(.2+h))*dt;
-      p.y+=-(.085+.03*Math.sin(h*2))*dt-d2*str*.35*dt;
-      const k=p.a/L,hf=Math.max(0,1-Math.pow(Math.max(0,h-.55)/.65,1.6));
-      const a=.08*Math.pow(1-k,1.2)*Math.min(1,p.a/60)*hf*(.55+.45*p.v);
+        str=.03+.5*s,fx2=fx*2.3+7,fy2=fy*2.3,q=nz(fx2,fy2,tt*1.6),e2=.5,d3=(nz(fx2,fy2+e2,tt*1.6)-nz(fx2,fy2-e2,tt*1.6))/(2*e2),d4=(nz(fx2+e2,fy2,tt*1.6)-nz(fx2-e2,fy2,tt*1.6))/(2*e2),loc=nz(p.y/170,p.x/170+3,tt*.9)*.11;
+      p.x+=((d1+.6*d3*s)*str+(wind*.9+loc*1.6)*(.15+h*h))*dt+(Math.random()-.5)*.12*Math.pow(h,2.2)*dt;
+      p.y+=-(.1-.03*Math.min(1,h)+.02*Math.sin(h*2.2))*dt-(d2+.6*d4*s)*str*.8*dt+(Math.random()-.5)*.12*Math.pow(h,2.2)*dt;
+      const k=p.a/L,hf=Math.max(0,1-Math.pow(Math.max(0,h-.72)/.5,1.6));
+      const a=.15*Math.pow(1-k,.9)*Math.min(1,p.a/60)*hf*(.55+.45*p.v);
       if(a<.002)continue;
-      const r=.9+h*2.6;g.globalAlpha=Math.min(1,a);g.drawImage(sp0,p.x-r,p.y-r,2*r,2*r)}
+      const r=.7+h*h*1.3+h*.9;g.globalAlpha=Math.min(1,a);g.drawImage(sp0,p.x-r,p.y-r,2*r,2*r)}
     g.globalAlpha=1;g.globalCompositeOperation="source-over";raf=run?requestAnimationFrame(loop):0}
   vis(box,on=>{run=on;if(on&&!raf){last=0;raf=requestAnimationFrame(loop)}});
 })();
