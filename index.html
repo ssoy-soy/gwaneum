@@ -349,10 +349,10 @@ function vis(el,cb){let on=false;if("IntersectionObserver"in window){new Interse
 let bUrl=null,bPool=[],bi=0,bOn=!!store.get("bellon",true),bInt=bOn?60:0;
 function bInit(){if(bUrl)return;try{const b=Uint8Array.from(atob($("bl").textContent.trim()),c=>c.charCodeAt(0));
   bUrl=URL.createObjectURL(new Blob([b],{type:"audio/wav"}));for(let i=0;i<3;i++){const a=new Audio(bUrl);a.preload="auto";a.setAttribute("playsinline","");bPool.push(a)}}catch(e){}}
-function bUnlock(){bInit();bPool.forEach(a=>{try{a.muted=true;const p=a.play();if(p&&p.then)p.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false});else{a.pause();a.muted=false}}catch(e){}})}
+let bUnl=false;function bUnlock(){bInit();if(bUnl)return;bUnl=true;bPool.forEach(a=>{try{a.muted=true;const fin=()=>{if(!a._used){a.pause();a.currentTime=0}a.muted=false};const p=a.play();if(p&&p.then)p.then(fin).catch(()=>{a.muted=false});else fin()}catch(e){}})}
 let bLoop=0,mRun=false;const BDUR=11000,BGAP=1500;
 function bellLoop(on){clearTimeout(bLoop);bLoop=0;if(!on)return;const go=()=>{if(!bOn||!mRun){bLoop=0;return}bell();bLoop=setTimeout(go,BDUR+BGAP)};go()}
-function bell(){bInit();const a=bPool[bi++%bPool.length];if(!a)return;try{a.muted=false;a.currentTime=0}catch(e){}const p=a.play();if(p&&p.catch)p.catch(()=>{})}
+function bell(){bInit();const a=bPool[bi++%bPool.length];if(!a)return;a._used=true;try{a.muted=false;a.currentTime=0}catch(e){}const p=a.play();if(p&&p.catch)p.catch(()=>{})}
 const tms=[...document.querySelectorAll(".tm")];
 function drawBell(){bInt=bOn?60:0;tms.forEach(tm=>tm.querySelectorAll(".bell .bt").forEach(b=>{b.setAttribute("aria-pressed",bOn);b.textContent=bOn?"좌종 ON":"좌종 OFF"}))}
 tms.forEach(tm=>tm.querySelectorAll(".bell .bt").forEach(b=>b.onclick=()=>{bOn=!bOn;store.set("bellon",bOn);drawBell();if(bOn){bUnlock();if(mRun)setTimeout(()=>bellLoop(true),60);else setTimeout(bell,60)}else{bellLoop(false);bPool.forEach(a=>{try{a.pause();a.currentTime=0}catch(e){}})}}));
@@ -366,7 +366,7 @@ tms.forEach(tm=>{
   go.onclick=()=>{
     if(timer){stop();reset();msg.textContent="";return}
     bUnlock();left=mins*60;el=0;out.textContent=f(left);go.textContent="그만하기";msg.textContent="숨을 천천히 들이쉬고 내쉬세요.";
-    mRun=true;if(bOn)setTimeout(()=>bellLoop(true),80);
+    mRun=true;if(bOn)bellLoop(true);
     timer=setInterval(()=>{left--;el++;out.textContent=f(Math.max(0,left));
       
       if(left<=0){stop();reset();msg.textContent="명상을 마쳤습니다. 수고하셨습니다. 🙏";
