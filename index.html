@@ -77,7 +77,7 @@ select{font:inherit;color:var(--paper);background:var(--wood);border:1px solid v
 #canm .lap{position:absolute;inset:0;background:radial-gradient(ellipse 60% 42% at 50% 66%,rgba(255,165,70,.3),rgba(255,140,50,.08) 55%,transparent 75%);mix-blend-mode:screen;opacity:var(--f,.9);pointer-events:none}
 #canm .cshadow{position:absolute;width:140px;height:18px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.65),transparent 70%);z-index:1}
 #canm .cglow{opacity:var(--f,.9)}
-.bell{margin-top:12px;gap:6px;flex-wrap:nowrap}.bell .bl-t{color:var(--gold);margin-right:2px}.tmrow.bell button{min-width:0;flex:1;padding-left:2px;padding-right:2px;font-size:15px}.bell .bl-t{white-space:nowrap}
+.bell{margin-top:12px;gap:6px;flex-wrap:nowrap}.bell .bl-t{color:var(--gold);margin-right:2px}.tmrow.bell button{min-width:140px;flex:none}.bell .bl-t{white-space:nowrap}
 .tm{text-align:center}
 .tmrow{justify-content:center}
 .tmrow button{min-width:72px}
@@ -137,7 +137,7 @@ select{font:inherit;color:var(--paper);background:var(--wood);border:1px solid v
     <div class="med" id="incm"><canvas id="smoke2" aria-hidden="true"></canvas><i class="stick"></i></div>
     <div class="tm" data-t="incm">
       <div class="row tmrow"><button data-min="3" aria-pressed="false">3분</button><button data-min="5" aria-pressed="true">5분</button><button data-min="10" aria-pressed="false">10분</button></div>
-      <div class="row tmrow bell"><span class="bl-t">좌종</span><button data-b="0" aria-pressed="false">끔</button><button data-b="30" aria-pressed="false">30초</button><button data-b="60" aria-pressed="true">1분</button><button data-b="180" aria-pressed="false">3분</button></div>
+      <div class="row tmrow bell"><button class="bt" aria-pressed="true">좌종 ON</button></div>
       <div class="tmr" aria-live="off">5:00</div>
       <button class="tgo">명상 시작</button>
       <p class="msg" aria-live="polite"></p>
@@ -150,7 +150,7 @@ select{font:inherit;color:var(--paper);background:var(--wood);border:1px solid v
     <div class="med cm" id="canm"><div class="lap"></div><div class="cshadow"></div><div class="cglow"></div><canvas id="cflame" width="296" height="352" aria-hidden="true"></canvas></div>
     <div class="tm" data-t="canm">
       <div class="row tmrow"><button data-min="3" aria-pressed="false">3분</button><button data-min="5" aria-pressed="true">5분</button><button data-min="10" aria-pressed="false">10분</button></div>
-      <div class="row tmrow bell"><span class="bl-t">좌종</span><button data-b="0" aria-pressed="false">끔</button><button data-b="30" aria-pressed="false">30초</button><button data-b="60" aria-pressed="true">1분</button><button data-b="180" aria-pressed="false">3분</button></div>
+      <div class="row tmrow bell"><button class="bt" aria-pressed="true">좌종 ON</button></div>
       <div class="tmr" aria-live="off">5:00</div>
       <button class="tgo">명상 시작</button>
       <p class="msg" aria-live="polite"></p>
@@ -344,14 +344,14 @@ function vis(el,cb){let on=false;if("IntersectionObserver"in window){new Interse
   vis(box,on=>{run=on;if(on&&!raf)raf=requestAnimationFrame(draw)});
 })();
 /* 명상 타이머 + 좌종 */
-let bUrl=null,bPool=[],bi=0,bInt=+store.get("bell",60);
+let bUrl=null,bPool=[],bi=0,bOn=!!store.get("bellon",true),bInt=bOn?60:0;
 function bInit(){if(bUrl)return;try{const b=Uint8Array.from(atob($("bl").textContent.trim()),c=>c.charCodeAt(0));
   bUrl=URL.createObjectURL(new Blob([b],{type:"audio/wav"}));for(let i=0;i<3;i++){const a=new Audio(bUrl);a.preload="auto";a.setAttribute("playsinline","");bPool.push(a)}}catch(e){}}
 function bUnlock(){bInit();bPool.forEach(a=>{try{a.muted=true;const p=a.play();if(p&&p.then)p.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false});else{a.pause();a.muted=false}}catch(e){}})}
 function bell(){bInit();const a=bPool[bi++%bPool.length];if(!a)return;try{a.muted=false;a.currentTime=0}catch(e){}const p=a.play();if(p&&p.catch)p.catch(()=>{})}
 const tms=[...document.querySelectorAll(".tm")];
-function drawBell(){tms.forEach(tm=>tm.querySelectorAll(".bell button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.b===bInt)))}
-tms.forEach(tm=>tm.querySelectorAll(".bell button").forEach(b=>b.onclick=()=>{bInt=+b.dataset.b;store.set("bell",bInt);drawBell();if(bInt){bUnlock();setTimeout(bell,60)}}));
+function drawBell(){bInt=bOn?60:0;tms.forEach(tm=>tm.querySelectorAll(".bell .bt").forEach(b=>{b.setAttribute("aria-pressed",bOn);b.textContent=bOn?"좌종 ON":"좌종 OFF"}))}
+tms.forEach(tm=>tm.querySelectorAll(".bell .bt").forEach(b=>b.onclick=()=>{bOn=!bOn;store.set("bellon",bOn);drawBell();if(bOn){bUnlock();setTimeout(bell,60)}else bPool.forEach(a=>{try{a.pause();a.currentTime=0}catch(e){}})}));
 drawBell();
 tms.forEach(tm=>{
   const bs=[...tm.querySelectorAll(".tmrow:not(.bell) button")],out=tm.querySelector(".tmr"),go=tm.querySelector(".tgo"),msg=tm.querySelector(".msg");
