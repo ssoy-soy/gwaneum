@@ -144,11 +144,11 @@ body.wopen-lock{overflow:hidden}
 
   <section aria-labelledby="h-off">
     <h2 id="h-off">공양 올리기</h2>
-    <p class="sub">향과 초를 올리고, 목탁으로 마음을 가다듬습니다.</p>
+    <p class="sub">향과 초를 올리고, 목탁으로 마음을 가다듬습니다. 목탁은 끌 때까지 이어서 울립니다.</p>
     <div class="row offer">
       <button id="incense" aria-pressed="false">향 피우기</button>
       <button id="candle" aria-pressed="true">초 켜기</button>
-      <button id="moktak">목탁</button>
+      <button id="moktak" aria-pressed="false">목탁 치기</button>
     </div>
   </section>
 
@@ -188,7 +188,7 @@ body.wopen-lock{overflow:hidden}
   </section>
 
   <p class="note">이 기기에서만 횟수와 듣던 위치가 기억됩니다.</p>
-  <p class="note" style="opacity:.55;font-size:12px">버전 12/21 20:45 · 독송 문구</p>
+  <p class="note" style="opacity:.55;font-size:12px">버전 12/22 22:00 · 목탁 연속</p>
 </main>
 <div id="wpage" class="wpage" hidden role="dialog" aria-modal="true" aria-labelledby="wp-h">
   <div class="wpin">
@@ -305,9 +305,17 @@ function knock(d=0,amp=1,f=520,idx=0){
 let muted=!!store.get("mute",false);
 function roll(){if(!muted)knock(0,1,520,rc++)}
 function drawMute(){const b=$("mute");b.setAttribute("aria-pressed",muted);b.textContent=muted?"목탁 OFF":"목탁 ON"}
-$("mute").onclick=()=>{muted=!muted;store.set("mute",muted);if(muted)pool.forEach(a=>{try{a.pause();a.currentTime=0}catch(e){}});drawMute()};
+$("mute").onclick=()=>{muted=!muted;store.set("mute",muted);if(muted&&!mkOn)pool.forEach(a=>{try{a.pause();a.currentTime=0}catch(e){}});drawMute()};
 drawMute();
-$("moktak").onclick=()=>{knock(0,1,520,0)};
+/* 공양 목탁: 끌 때까지 반복 (한 번 울림의 여운이 거의 끝날 무렵 다시 침) */
+let mkOn=false,mkA=null;const MK_RE=4.85;
+function mkEl(){if(mkA)return mkA;mkInit();if(!mkUrl)return null;mkA=new Audio(mkUrl);mkA.preload="auto";mkA.setAttribute("playsinline","");
+  mkA.addEventListener("timeupdate",()=>{if(mkOn&&mkA.currentTime>=MK_RE){try{mkA.currentTime=0}catch(e){}}});
+  mkA.addEventListener("ended",()=>{if(mkOn){try{mkA.currentTime=0}catch(e){}const p=mkA.play();if(p&&p.catch)p.catch(()=>{})}});return mkA}
+function mkDraw(){const b=$("moktak");b.setAttribute("aria-pressed",mkOn);b.textContent=mkOn?"목탁 끄기":"목탁 치기"}
+function mkStart(){const a=mkEl();if(!a)return;mkOn=true;try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}try{a.currentTime=0}catch(e){}a.volume=1;const p=a.play();if(p&&p.catch)p.catch(()=>{mkOn=false;mkDraw()});mkDraw()}
+function mkStop(){mkOn=false;if(mkA){try{mkA.pause();mkA.currentTime=0}catch(e){}}mkDraw()}
+$("moktak").onclick=()=>{mkOn?mkStop():mkStart()};
 
 /* 108배 */
 let n=store.get("bows",0);
@@ -402,7 +410,7 @@ function bell(){bPlay(2.9);bPrev=setTimeout(bHalt,12000)}
 function bEnd(){const a=bPool[0];if(!a||a.paused)return;a.loop=false;const t=a.currentTime,q=[45.8,97.6].find(v=>v>t+3);clearTimeout(bStopT);if(q)bStopT=setTimeout(bHalt,(q-t)*1000)}
 
 const tms=[...document.querySelectorAll(".tm")];
-$("au").addEventListener("play",()=>{mRun=false;bellLoop(false);bPool.forEach(a=>{try{a.pause();a.currentTime=0}catch(e){}})});
+$("au").addEventListener("play",()=>{mkStop();mRun=false;bellLoop(false);bPool.forEach(a=>{try{a.pause();a.currentTime=0}catch(e){}})});
 function drawBell(){bInt=bOn?60:0;tms.forEach(tm=>tm.querySelectorAll(".bell .bt").forEach(b=>{b.setAttribute("aria-pressed",bOn);b.textContent=bOn?"좌종 ON":"좌종 OFF"}))}
 tms.forEach(tm=>tm.querySelectorAll(".bell .bt").forEach(b=>b.onclick=()=>{bOn=!bOn;store.set("bellon",bOn);drawBell();if(bOn){bUnlock();if(mRun)setTimeout(()=>bellLoop(true),60);else setTimeout(bell,60)}else{bellLoop(false);bPool.forEach(a=>{try{a.pause();a.currentTime=0}catch(e){}})}}));
 drawBell();
